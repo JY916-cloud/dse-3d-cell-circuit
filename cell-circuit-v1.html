@@ -4755,7 +4755,7 @@
       ctx.fillRect(exR - wCa / 2 - 2, waterY + 2, wCa + 4, subFullH - 4);
     }
     // Draw dual-beaker solution labels AFTER electrodes so electrode bars NEVER cover any text!
-    if (!isSingle) {
+    if (!(cellType === 'simple' || m.isElec)) {
       const sols2 = getSolutionNames(m);
       ctx.font = '800 8.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const drawSolTag = (txt, cx, cy) => {
