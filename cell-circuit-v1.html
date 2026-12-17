@@ -4719,21 +4719,36 @@
         ctx.beginPath(); ctx.moveTo(sbL, yB + bh * 0.58); ctx.lineTo(sbL, sbTop); ctx.lineTo(sbR, sbTop); ctx.lineTo(sbR, yB + bh * 0.58); ctx.stroke();
         ctx.globalAlpha = 0.88; ctx.lineWidth = 1.6; ctx.stroke();
         ctx.restore();
+        if (m.agclTrap) {
+          const px = leftMetal === 'Ag' ? sbL : sbR;
+          const py = yB + bh * 0.62;
+          ctx.save();
+          ctx.fillStyle = 'rgba(248,250,252,0.92)';
+          ctx.beginPath(); ctx.ellipse(px, py, 16, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(148,163,184,0.8)'; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.font = '800 7.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('AgCl↓', px, py);
+          ctx.restore();
+        }
         if (flowOn && saltBridge !== 'sugar') {
           const kTarget = m.leftIsAnode ? 1 : -1;
+          const sbRate = m.agclTrap ? 0.14 : 0.45;
           for (let i = 0; i < 3; i++) {
-            const t = ((animTime * 0.45 + i * 0.33) % 1);
+            const t = ((animTime * sbRate + i * 0.33) % 1);
             const kx = sbL + (sbR - sbL) * (kTarget > 0 ? t : 1 - t);
             const nx = sbL + (sbR - sbL) * (kTarget > 0 ? 1 - t : t);
             ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.arc(kx, sbTop - 3, 3.4, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#ff8a65'; ctx.beginPath(); ctx.arc(nx, sbTop + 3, 3.4, 0, Math.PI * 2); ctx.fill();
           }
-          const ionTxt = saltBridge === 'porous'
-            ? (lang === 'zh' ? '素瓷筒：離子穿孔平衡電荷' : 'Porous pot: ions migrate')
-            : (m.leftIsAnode
-              ? (lang === 'zh' ? '鹽橋：K⁺ → 右(+) · NO₃⁻ → 左(−)' : 'Bridge: K⁺ → R(+) · NO₃⁻ → L(−)')
-              : (lang === 'zh' ? '鹽橋：K⁺ → 左(+) · NO₃⁻ → 右(−)' : 'Bridge: K⁺ → L(+) · NO₃⁻ → R(−)'));
-          drawPill(W / 2, H - 19, ionTxt, '#7ff7e4', 'center', slotW);
+          const anSym = saltBridge === 'kcl' ? 'Cl⁻' : 'NO₃⁻';
+          const ionTxt = m.agclTrap
+            ? (lang === 'zh' ? '⚠️ KCl 鹽橋：產生白色 AgCl(s) 沉澱！' : '⚠️ KCl Bridge: White AgCl(s) ppt!')
+            : (saltBridge === 'porous'
+              ? (lang === 'zh' ? '素瓷筒：離子穿孔平衡電荷' : 'Porous pot: ions migrate')
+              : (m.leftIsAnode
+                ? (lang === 'zh' ? `鹽橋：K⁺ → 右(+) · ${anSym} → 左(−)` : `Bridge: K⁺ → R(+) · ${anSym} → L(−)`)
+                : (lang === 'zh' ? `鹽橋：K⁺ → 左(+) · ${anSym} → 右(−)` : `Bridge: K⁺ → L(+) · ${anSym} → R(−)`)));
+          drawPill(W / 2, H - 19, ionTxt, m.agclTrap ? '#ffaf87' : '#7ff7e4', 'center', slotW);
         } else if (saltBridge === 'sugar') {
           drawPill(W / 2, H - 19, lang === 'zh' ? '蔗糖水（非電解質）' : 'Sugar (non-electrolyte)', '#ff8a65', 'center', slotW);
         }
@@ -6326,7 +6341,7 @@
 
     // Live Particle Colour Legend (strictly inline below 2D canvas — never overlaps figures!)
     const showLegI = curMode !== 'chem' && !m.isElec && (flowDirMode === 'i' || flowDirMode === 'both');
-    const showLegSB = !isDiyPhy3D() && (cellType === 'daniell' || cellType === 'redox') && (saltBridge === 'kno3' || saltBridge === 'porous');
+    const showLegSB = !isDiyPhy3D() && (cellType === 'daniell' || cellType === 'redox') && (saltBridge === 'kno3' || saltBridge === 'kcl' || saltBridge === 'porous');
     $('legETxt').textContent = m.isElec
       ? (lang === 'zh' ? '藍球 = 電子流 e⁻ (+陽極→電源→−陰極)' : 'Blue dot = Electron flow e⁻ (+Anode→Battery→−Cathode)')
       : (lang === 'zh' ? '藍球 = 電子流 e⁻ (−負極→+正極)' : 'Blue dot = Electron flow e⁻ (−Anode→+Cathode)');
@@ -8236,13 +8251,14 @@
       compassNeedle.rotation.y += (targetAngle - compassNeedle.rotation.y) * Math.min(1, dt * 6);
     }
 
-    const sbFlow = !hideChemFlow && activeFlow && (cellType === 'daniell' || cellType === 'redox') && saltBridge === 'kno3';
+    const sbFlow = !hideChemFlow && activeFlow && (cellType === 'daniell' || cellType === 'redox') && (saltBridge === 'kno3' || saltBridge === 'kcl');
+    const sbSpd3D = m.agclTrap ? 0.22 : 0.70;
     for (let i = 0; i < sbIonsK.length; i++) {
       const mk = sbIonsK[i], mn = sbIonsNO3[i];
       mk.visible = sbFlow; mn.visible = sbFlow;
       if (sbFlow) {
-        mk.userData.u = (mk.userData.u + dt * speed * 0.7 * (m.leftIsAnode ? 1 : -1) + 1) % 1;
-        mn.userData.u = (mn.userData.u + dt * speed * 0.7 * (m.leftIsAnode ? -1 : 1) + 1) % 1;
+        mk.userData.u = (mk.userData.u + dt * speed * sbSpd3D * (m.leftIsAnode ? 1 : -1) + 1) % 1;
+        mn.userData.u = (mn.userData.u + dt * speed * sbSpd3D * (m.leftIsAnode ? -1 : 1) + 1) % 1;
         sbCurve.getPointAt(mk.userData.u, mk.position); mk.position.z += 0.07;
         sbCurve.getPointAt(mn.userData.u, mn.position); mn.position.z -= 0.07;
       }
