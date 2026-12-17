@@ -8250,8 +8250,9 @@
 
     const epCur = m.isElec ? ELEC_PRESETS[elecPreset] : null;
     const isRedoxH2 = cellType === 'redox' && REDOX_PRESETS[redoxPreset] && REDOX_PRESETS[redoxPreset].hasRightH2;
-    const showCaBub = !hideChemFlow && activeFlow && ((cellType === 'simple' && simpleSol === 'nacl') || isRedoxH2 || (m.isElec && epCur && !epCur.isDualElec && epCur.caGas));
-    const showAnBub = !hideChemFlow && activeFlow && m.isElec && epCur && !epCur.isDualElec && epCur.anGas;
+    const stdElecsOn = elecL.visible && elecR.visible;
+    const showCaBub = !hideChemFlow && stdElecsOn && activeFlow && ((cellType === 'simple' && simpleSol === 'nacl') || isRedoxH2 || (m.isElec && epCur && !epCur.isDualElec && elecPreset !== 'brine_hg' && epCur.caGas));
+    const showAnBub = !hideChemFlow && stdElecsOn && activeFlow && m.isElec && epCur && !epCur.isDualElec && elecPreset !== 'brine_hg' && epCur.anGas;
     const caX = isRedoxH2 ? elecR.position.x : (m.leftIsAnode ? elecR.position.x : elecL.position.x);
     const anX = m.leftIsAnode ? elecL.position.x : elecR.position.x;
     for (const b of bubbles) {
