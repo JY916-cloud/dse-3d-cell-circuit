@@ -1718,8 +1718,8 @@
       nameZh: '6. 串聯雙電解池 (p.15)：1.5M CuSO₄ + 0.001M ZnCl₂', nameEn: '6. Series Cells (p.15): 1.5M CuSO₄ + 0.001M ZnCl₂',
       supplyV: 6.0, isDualElec: true,
       electrolyteZh: '杯 X: 1.5M CuSO₄(aq) ｜ 杯 Y: 0.001M ZnCl₂(aq)', electrolyteEn: 'Beaker X: 1.5M CuSO₄ | Beaker Y: 0.001M ZnCl₂',
-      lElecZh: '杯 X (A石墨+ / B銅−)', lElecEn: 'Beaker X (A:+ / B:−)',
-      rElecZh: '杯 Y (C鉑+ / D鉑−)', rElecEn: 'Beaker Y (C:+ / D:−)',
+      lElecZh: '杯 X (A 石墨 C+ / B 銅 Cu−)', lElecEn: 'Beaker X (A: Graphite+ / B: Cu−)',
+      rElecZh: '杯 Y (C 鉑 Pt+ / D 鉑 Pt−)', rElecEn: 'Beaker Y (C: Pt+ / D: Pt−)',
       lCol: 0x334155, rCol: 0xcbd5e1,
       solCol: [14, 116, 242], solEnd: [214, 234, 248], solColR: [206, 232, 248],
       anHaloCol: 0x000000, caHaloCol: 0x000000,
@@ -1745,8 +1745,8 @@
       nameZh: '7. 電池驅動電解 (p.16)：Ag–Mg 電池 驅動 CuSO₄ 電解池', nameEn: '7. Cell × Electrolysis (p.16): Ag–Mg Cell Driving CuSO₄',
       supplyV: 2.3, isDualElec: true,
       electrolyteZh: '杯 A(電解池): CuSO₄(aq) ｜ 杯 B(化學電池): NaCl(aq)', electrolyteEn: 'Beaker A (Electrolytic): CuSO₄ | Beaker B (Chem Cell): NaCl',
-      lElecZh: '杯 A 電解池 (W− / X+)', lElecEn: 'Beaker A Elec (W− / X+)',
-      rElecZh: '杯 B 化學電池 (Y+Ag / Z−Mg)', rElecEn: 'Beaker B Cell (Y+Ag / Z−Mg)',
+      lElecZh: '杯 A 電解池 (W 鉑 Pt− / X 鉑 Pt+)', lElecEn: 'Beaker A Elec (W: Pt− / X: Pt+)',
+      rElecZh: '杯 B 化學電池 (Y 銀 Ag+ / Z 鎂 Mg−)', rElecEn: 'Beaker B Cell (Y: Ag+ / Z: Mg−)',
       lCol: 0xcbd5e1, rCol: 0xe2e8f0,
       solCol: [14, 116, 242], solEnd: [214, 234, 248], solColR: [208, 234, 250],
       anHaloCol: 0x000000, caHaloCol: 0x000000,
@@ -2880,16 +2880,17 @@
   uPlasticWire.position.set(-1.95, 0.78, 0);
   const uBarePt = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.65, 10), new T.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9, roughness: 0.15 }));
   uBarePt.position.set(-1.95, -1.02, 0);
-  // Right arm: Brine + Graphite Anode + rising yellowish-green Cl2 bubbles
+  // Right arm: Brine + Graphite Anode + rising yellowish-green Cl2 bubbles on BOTH sides
   const uBrineR = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 1.95, 20), new T.MeshPhysicalMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.44, depthWrite: false }));
   uBrineR.position.set(1.95, 0.06, 0);
   const uGraphiteR = new T.Mesh(new T.CylinderGeometry(0.20, 0.20, 2.35, 16), new T.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.2 }));
   uGraphiteR.position.set(1.95, 1.12, 0);
   const uCl2Bubbles = [];
-  const cl2Mat = new T.MeshBasicMaterial({ color: 0xbef264 });
-  for (let i = 0; i < 8; i++) {
-    const cb = new T.Mesh(new T.SphereGeometry(0.08, 8, 8), cl2Mat);
-    cb.userData = { ph: i / 8, ox: ((i % 3) - 1) * 0.18, oz: (i % 2 === 0 ? 0.16 : -0.16) };
+  const cl2Mat = new T.MeshStandardMaterial({ color: 0x84cc16, emissive: 0x65a30d, emissiveIntensity: 0.22, transparent: true, opacity: 0.92, roughness: 0.2 });
+  for (let i = 0; i < 12; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const cb = new T.Mesh(new T.SphereGeometry(0.095, 10, 10), cl2Mat);
+    cb.userData = { ph: i / 12, ox: side * (0.24 + (i % 3) * 0.045), oz: ((i % 4) - 1.5) * 0.12 };
     uTubeGroup.add(cb); uCl2Bubbles.push(cb);
   }
   uTubeGroup.add(uTubeGlass, uRimL, uRimR, uHgPool, uWaterL, uPlasticWire, uBarePt, uBrineR, uGraphiteR);
@@ -2947,31 +2948,46 @@
     ep.userData.u = k / 7; dualElec3DGroup.add(ep); deInnerE.push(ep);
   }
   const deBubbles = [];
-  const deBubMat = new T.MeshBasicMaterial({ color: 0xe6f7ff });
-  for (let i = 0; i < 18; i++) {
-    const b = new T.Mesh(new T.SphereGeometry(0.08, 8, 8), deBubMat);
-    b.userData = { slot: i % 3, ph: (i / 18), ox: ((i % 3) - 1) * 0.22, oz: (i % 2 === 0 ? 0.20 : -0.20) };
+  const deBubMat = new T.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x38bdf8, emissiveIntensity: 0.28, transparent: true, opacity: 0.92, roughness: 0.15 });
+  for (let i = 0; i < 36; i++) {
+    const side = (Math.floor(i / 6) % 2 === 0) ? -1 : 1; // Coprime with both mod 2 (p.16) & mod 3 (p.15) → exact 50/50 on BOTH sides of every electrode!
+    const b = new T.Mesh(new T.SphereGeometry(0.105, 10, 10), deBubMat);
+    b.userData = { idx: i, ph: (i / 36), ox: side * (0.24 + (i % 3) * 0.05), oz: ((i % 5) - 2) * 0.14 };
     dualElec3DGroup.add(b); deBubbles.push(b);
   }
-  // 4 floating 3D letter badges right above electrodes (A,B,C,D or W,X,Y,Z)
-  function makeMiniBadge() {
-    const cv = document.createElement('canvas'); cv.width = 160; cv.height = 56;
+  // Crisp 2-line floating 3D electrode badges (shows Material + Polarity so students never need paper notes!)
+  function makeMiniBadge(parentGrp, w = 1.56, h = 0.58) {
+    const cv = document.createElement('canvas'); cv.width = 260; cv.height = 96;
     const tex = new T.CanvasTexture(cv);
-    const m = new T.Mesh(new T.PlaneGeometry(1.35, 0.48), new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide }));
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide }));
     m.userData = { cv, ctx: cv.getContext('2d'), tex };
-    dualElec3DGroup.add(m);
+    parentGrp.add(m);
     return m;
   }
-  function setMiniBadge(m, txt, col) {
+  function setMiniBadge(m, line1, line2, col) {
     const { ctx, cv, tex } = m.userData;
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = 'rgba(8,16,34,0.92)'; ctx.fillRect(2, 2, cv.width - 4, cv.height - 4);
-    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.strokeRect(3, 3, cv.width - 6, cv.height - 6);
-    ctx.fillStyle = '#f8fafc'; ctx.font = '800 24px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(txt, cv.width / 2, cv.height / 2);
+    ctx.fillStyle = 'rgba(10,20,40,0.93)';
+    ctx.beginPath(); ctx.roundRect(3, 3, cv.width - 6, cv.height - 6, 12); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (line2) {
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 28px system-ui,sans-serif';
+      ctx.fillText(line1, cv.width / 2, cv.height * 0.34, cv.width - 18);
+      ctx.fillStyle = col; ctx.font = '800 21px system-ui,sans-serif';
+      ctx.fillText(line2, cv.width / 2, cv.height * 0.72, cv.width - 18);
+    } else {
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 28px system-ui,sans-serif';
+      ctx.fillText(line1, cv.width / 2, cv.height / 2, cv.width - 18);
+    }
     tex.needsUpdate = true;
   }
-  const deTags = deXPos.map((xp) => { const t = makeMiniBadge(); t.position.set(xp, 2.48, 0.35); return t; });
+  const deTags = deXPos.map((xp) => { const t = makeMiniBadge(dualElec3DGroup, 1.54, 0.58); t.position.set(xp, 2.50, 0.42); return t; });
+  // Permanent 3D material & polarity badges directly on standard left/right electrodes & U-tube electrodes!
+  const elecPlaqueL = makeMiniBadge(elecL, 1.72, 0.60); elecPlaqueL.position.set(0, 1.58, 0.58);
+  const elecPlaqueR = makeMiniBadge(elecR, 1.72, 0.60); elecPlaqueR.position.set(0, 1.58, 0.58);
+  const uPlaqueL = makeMiniBadge(uTubeGroup, 1.68, 0.58); uPlaqueL.position.set(-1.95, 2.38, 0.45);
+  const uPlaqueR = makeMiniBadge(uTubeGroup, 1.68, 0.58); uPlaqueR.position.set(1.95, 2.38, 0.45);
 
   // Ion particles inside Salt Bridge (K+ cyan, NO3- coral)
   const sbIonsK = [], sbIonsNO3 = [];
@@ -2983,20 +2999,22 @@
     const mn = new T.Mesh(ionGeo, matNO3); mn.userData.u = i / 6; saltBridgeGroup.add(mn); sbIonsNO3.push(mn);
   }
 
-  // Rising gas bubbles (Cathode H2 + Anode O2/Cl2 in Electrolysis) & Litmus pH Halos
-  const bubblesGroup = new T.Group(); simpleGroup.add(bubblesGroup);
+  // Rising gas bubbles (Cathode H2 + Anode O2/Cl2/Br2 on BOTH sides of electrodes in ALL modes!) & Litmus pH Halos
+  const bubblesGroup = new T.Group(); labRoot.add(bubblesGroup);
   const bubbles = [], anBubbles = [];
   const bubGeo = new T.SphereGeometry(0.115, 10, 10);
-  const bubMat = new T.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, roughness: 0.15 });
-  const anBubMat = new T.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88, roughness: 0.15 });
-  for (let i = 0; i < 18; i++) {
+  const bubMat = new T.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x38bdf8, emissiveIntensity: 0.24, transparent: true, opacity: 0.90, roughness: 0.15 });
+  const anBubMat = new T.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x38bdf8, emissiveIntensity: 0.24, transparent: true, opacity: 0.90, roughness: 0.15 });
+  for (let i = 0; i < 24; i++) {
+    const side = i % 2 === 0 ? -1 : 1; // Left & right faces clearly outside electrode (half-width 0.24)
     const bm = new T.Mesh(bubGeo, bubMat);
-    bm.userData = { phase: Math.random(), ox: (Math.random() - 0.5) * 0.48, oz: (Math.random() - 0.5) * 0.8 };
+    bm.userData = { phase: i / 24, ox: side * (0.31 + (i % 3) * 0.06), oz: ((i % 5) - 2) * 0.19 };
     bubblesGroup.add(bm); bubbles.push(bm);
   }
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 20; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
     const am = new T.Mesh(bubGeo, anBubMat);
-    am.userData = { phase: Math.random(), ox: (Math.random() - 0.5) * 0.48, oz: (Math.random() - 0.5) * 0.8 };
+    am.userData = { phase: i / 20, ox: side * (0.31 + (i % 3) * 0.06), oz: ((i % 5) - 2) * 0.19 };
     bubblesGroup.add(am); anBubbles.push(am);
   }
   const litHaloLMat = new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.34, depthWrite: false });
@@ -4393,11 +4411,12 @@
         }
       }
       if (cellType === 'redox' && REDOX_PRESETS[redoxPreset].hasRightH2 && flowOn) {
-        for (let i = 0; i < 6; i++) {
-          const ph = (animTime * 0.6 + i / 6) % 1;
-          const by = yB + bh - 8 - ph * (bh * 0.68);
-          ctx.fillStyle = '#e6f7ff';
-          ctx.beginPath(); ctx.arc(exR + Math.sin(i * 2.1 + animTime * 4) * 10, by, 3, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 8; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const ph = (animTime * 0.58 + i / 8) % 1;
+          const by = yB + bh - 10 - ph * (bh * 0.66);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(exR + side * (11 + (i % 3) * 2.5), by, 3, 0, Math.PI * 2); ctx.fill();
         }
       }
       const slotW = Math.floor((W - 24) / 3) - 6;
@@ -4422,15 +4441,30 @@
       }
       const e1 = xL + bw * 0.27, e2 = xL + bw * 0.73, e3 = xR + bw * 0.27, e4 = xR + bw * 0.73;
       const cols = isCoupled ? ['#cbd5e1', '#cbd5e1', '#eef3f8', '#e2e8f0'] : ['#334155', '#d97542', '#cbd5e1', '#cbd5e1'];
-      const tags = isCoupled ? ['W(−Cu)', 'X(+O₂)', 'Y(+H₂)', 'Z(−Mg)'] : ['A(+O₂)', 'B(−Cu)', 'C(+O₂)', 'D(−H₂)'];
-      // Electrode bars end cleanly ABOVE their bottom label badges (zero text-on-electrode overlap!)
-      const barH = Math.max(24, bh * 0.56);
+      const tags = isCoupled ? ['W(Pt) −', 'X(Pt) +', 'Y(Ag) +', 'Z(Mg) −'] : ['A(C) +', 'B(Cu) −', 'C(Pt) +', 'D(Pt) −'];
+      // Electrode bars end cleanly ABOVE their bottom label badges (zero text-on-electrode or bottom-pill overlap!)
+      const barH = Math.max(20, bh * 0.48);
       [e1, e2, e3, e4].forEach((ex, i) => {
         ctx.fillStyle = cols[i]; ctx.fillRect(ex - 5, yB - 8, 10, barH);
-        ctx.fillStyle = 'rgba(8,16,34,0.88)'; ctx.fillRect(ex - 23, yB + bh - 16, 46, 13);
-        ctx.fillStyle = '#e8f4ff'; ctx.font = '700 8.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(tags[i], ex, yB + bh - 9.5);
+        ctx.fillStyle = 'rgba(8,16,34,0.92)'; ctx.fillRect(ex - 24, yB + bh - 18, 48, 13);
+        ctx.fillStyle = '#e8f4ff'; ctx.font = '800 8px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tags[i], ex, yB + bh - 11.5);
       });
+      // Rising gas bubbles on BOTH left & right sides of gas-evolving electrodes (p.15: A, C, D | p.16: X, Y)!
+      if (flowOn) {
+        const gasElecs2D = isCoupled ? [e2, e3] : [e1, e3, e4];
+        for (const gx of gasElecs2D) {
+          for (let i = 0; i < 6; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            const ph = (animTime * 0.58 + i / 6) % 1;
+            const by = yB + barH - 6 - ph * (barH * 0.62);
+            const bx = gx + side * (7.5 + (i % 3) * 2.2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(bx, by, 2.7, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.8; ctx.stroke();
+          }
+        }
+      }
       // Connecting wires: outer loop e1 <-> e4 (via battery for multi_series, direct for coupled!) + inner wire e2 <-> e3
       ctx.strokeStyle = '#5b76a3'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(e1, yB - 8); ctx.lineTo(e1, wy); ctx.lineTo(e4, wy); ctx.lineTo(e4, yB - 8); ctx.stroke();
@@ -4481,12 +4515,13 @@
       ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.moveTo(uxL, uBot - 22); ctx.lineTo(uxL, uBot - 4); ctx.stroke();
       ctx.fillStyle = '#334155'; ctx.fillRect(uxR - 5, uTop - 6, 10, (uBot - uTop) * 0.52);
-      // Rising yellowish-green Cl2 bubbles in right arm
+      // Rising yellowish-green Cl2 bubbles on BOTH sides of graphite rod in right arm
       if (flowOn) {
-        for (let i = 0; i < 6; i++) {
-          const ph = (animTime * 0.55 + i / 6) % 1;
-          ctx.fillStyle = '#bef264';
-          ctx.beginPath(); ctx.arc(uxR + Math.sin(i * 2 + animTime * 4) * 7, uTop + 14 + (1 - ph) * ((uBot - uTop) * 0.45), 3, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 8; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const ph = (animTime * 0.55 + i / 8) % 1;
+          ctx.fillStyle = '#a3e635';
+          ctx.beginPath(); ctx.arc(uxR + side * (8 + (i % 3) * 2), uTop + 14 + (1 - ph) * ((uBot - uTop) * 0.45), 2.8, 0, Math.PI * 2); ctx.fill();
         }
       }
       // Top DC power supply wire
@@ -4619,25 +4654,28 @@
       }
       ctx.strokeStyle = '#6d94c8'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(sx, yB); ctx.lineTo(sx, yB + bh); ctx.lineTo(sx + sw, yB + bh); ctx.lineTo(sx + sw, yB); ctx.stroke();
-      // Rising bubbles in 2D
+      // Rising bubbles in 2D on BOTH left & right sides of gas-evolving electrodes
       const ep = m.isElec ? ELEC_PRESETS[elecPreset] : null;
       const showSimpleBub = cellType === 'simple' && simpleSol === 'nacl';
       if (flowOn && (showSimpleBub || (ep && (ep.caGas || ep.anGas)))) {
-        for (let i = 0; i < 6; i++) {
-          const ph = (animTime * 0.6 + i / 6) % 1;
-          const by = yB + bh - 8 - ph * (bh * 0.68);
-          if (showSimpleBub) {
-            const bx = (m.leftIsAnode ? exR : exL) + Math.sin(i * 2.1 + animTime * 4) * 10;
-            ctx.fillStyle = '#e6f7ff'; ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
-          } else if (ep) {
-            if (ep.anGas) {
-              ctx.fillStyle = elecPreset === 'conc_nacl' || elecPreset === 'brine_hg' ? '#d9f99d' : (elecPreset === 'molten_srbr2' ? '#d97706' : '#e6f7ff');
-              ctx.beginPath(); ctx.arc(exL + Math.sin(i * 1.9 + animTime * 3) * 10, by, 3, 0, Math.PI * 2); ctx.fill();
-            }
-            if (ep.caGas) {
-              ctx.fillStyle = '#e6f7ff';
-              ctx.beginPath(); ctx.arc(exR + Math.cos(i * 2.3 + animTime * 4) * 10, by, 3.2, 0, Math.PI * 2); ctx.fill();
-            }
+        const drawBub2D = (cx, col) => {
+          for (let i = 0; i < 8; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            const ph = (animTime * 0.58 + i / 8) % 1;
+            const by = yB + bh - 10 - ph * (bh * 0.66);
+            const bx = cx + side * (11 + (i % 3) * 2.5);
+            ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 0.8; ctx.stroke();
+          }
+        };
+        if (showSimpleBub) {
+          drawBub2D(m.leftIsAnode ? exR : exL, '#38bdf8');
+        } else if (ep) {
+          if (ep.anGas) {
+            drawBub2D(exL, elecPreset === 'conc_nacl' || elecPreset === 'brine_hg' ? '#a3e635' : (elecPreset === 'molten_srbr2' ? '#d97706' : '#38bdf8'));
+          }
+          if (ep.caGas) {
+            drawBub2D(exR, '#38bdf8');
           }
         }
       }
@@ -4645,11 +4683,12 @@
         ? (lang === 'zh' ? ep.electrolyteZh.split('（')[0] : ep.electrolyteEn.split('(')[0].trim())
         : (simpleSol === 'agno3' ? 'AgNO₃(aq) (Ex.1)' : 'NaCl(aq) (Ex.2)');
       if (cellType === 'redox' && REDOX_PRESETS[redoxPreset].hasRightH2 && flowOn) {
-        for (let i = 0; i < 6; i++) {
-          const ph = (animTime * 0.6 + i / 6) % 1;
-          const by = yB + bh - 8 - ph * (bh * 0.68);
-          ctx.fillStyle = '#e6f7ff';
-          ctx.beginPath(); ctx.arc(exR + Math.sin(i * 2.1 + animTime * 4) * 10, by, 3, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 8; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const ph = (animTime * 0.58 + i / 8) % 1;
+          const by = yB + bh - 10 - ph * (bh * 0.66);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(exR + side * (11 + (i % 3) * 2.5), by, 3, 0, Math.PI * 2); ctx.fill();
         }
       }
       const slotW = Math.floor((W - 24) / 3) - 6;
@@ -4662,11 +4701,12 @@
         ctx.beginPath(); ctx.moveTo(bx, yB); ctx.lineTo(bx, yB + bh); ctx.lineTo(bx + bw, yB + bh); ctx.lineTo(bx + bw, yB); ctx.stroke();
       }
       if (cellType === 'redox' && REDOX_PRESETS[redoxPreset].hasRightH2 && flowOn) {
-        for (let i = 0; i < 6; i++) {
-          const ph = (animTime * 0.6 + i / 6) % 1;
-          const by = yB + bh - 8 - ph * (bh * 0.68);
-          ctx.fillStyle = '#e6f7ff';
-          ctx.beginPath(); ctx.arc(exR + Math.sin(i * 2.1 + animTime * 4) * 10, by, 3, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 8; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const ph = (animTime * 0.58 + i / 8) % 1;
+          const by = yB + bh - 10 - ph * (bh * 0.66);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(exR + side * (11 + (i % 3) * 2.5), by, 3, 0, Math.PI * 2); ctx.fill();
         }
       }
       const slotW = Math.floor((W - 24) / 3) - 6;
@@ -5406,10 +5446,16 @@
     if (isDualBeakerElec) {
       const isCoupled = elecPreset === 'cell_x_elec';
       const cols4 = isCoupled ? [0xcbd5e1, 0xcbd5e1, 0xeef3f8, 0xe2e8f0] : [0x283244, 0xd97542, 0xcbd5e1, 0xcbd5e1];
-      const lbls4 = isCoupled ? ['W(−Cu)', 'X(+O₂)', 'Y(+H₂)', 'Z(−Mg)'] : ['A(+O₂)', 'B(−Cu)', 'C(+O₂)', 'D(−H₂)'];
+      const lbls4 = isCoupled
+        ? (lang === 'zh'
+          ? [['W · 鉑 Pt', '−陰極 (鍍Cu)'], ['X · 鉑 Pt', '+陽極 (O₂↑)'], ['Y · 銀 Ag', '+陰極 (H₂↑)'], ['Z · 鎂 Mg', '−陽極 (溶解)']]
+          : [['W · Pt', '−Cathode (Cu)'], ['X · Pt', '+Anode (O₂↑)'], ['Y · Ag', '+Cathode (H₂↑)'], ['Z · Mg', '−Anode (Diss.)']])
+        : (lang === 'zh'
+          ? [['A · 石墨 C', '+陽極 (O₂↑)'], ['B · 銅 Cu', '−陰極 (鍍Cu)'], ['C · 鉑 Pt', '+陽極 (O₂↑)'], ['D · 鉑 Pt', '−陰極 (H₂↑)']]
+          : [['A · Graphite', '+Anode (O₂↑)'], ['B · Cu', '−Cathode (Cu)'], ['C · Pt', '+Anode (O₂↑)'], ['D · Pt', '−Cathode (H₂↑)']]);
       const bCols = isCoupled ? ['#5eead4', '#ff9e6d', '#5eead4', '#ff9e6d'] : ['#ff9e6d', '#5eead4', '#ff9e6d', '#5eead4'];
       deMats.forEach((mt, i) => mt.color.setHex(cols4[i]));
-      deTags.forEach((tg, i) => setMiniBadge(tg, lbls4[i], bCols[i]));
+      deTags.forEach((tg, i) => setMiniBadge(tg, lbls4[i][0], lbls4[i][1], bCols[i]));
       deDep1.visible = isCoupled && reactionProg > 0.08;
       deDep2.visible = !isCoupled && reactionProg > 0.08;
       if (deDep1.visible) deDep1.scale.set(0.88 + reactionProg * 0.45, 1, 1 + reactionProg * 0.35);
@@ -5417,6 +5463,11 @@
       const zThinX = 1 - reactionProg * 0.72, zThinY = 1 - reactionProg * 0.42, zThinZ = 1 - reactionProg * 0.62;
       deBars[3].userData.subM.scale.set(isCoupled ? zThinX : 1, isCoupled ? zThinY : 1, isCoupled ? zThinZ : 1);
       deGhost4.visible = isCoupled && reactionProg > 0.05;
+    }
+    // Update U-Tube electrode plaques (p.13 Brine + Hg)
+    if (isUTube) {
+      setMiniBadge(uPlaqueL, lang === 'zh' ? '汞 Hg' : 'Mercury Hg', lang === 'zh' ? '−陰極 (Na/Hg)' : '−Cathode (Na/Hg)', '#5eead4');
+      setMiniBadge(uPlaqueR, lang === 'zh' ? '石墨 C' : 'Graphite C', lang === 'zh' ? '+陽極 (Cl₂↑)' : '+Anode (Cl₂↑)', '#ff9e6d');
     }
 
     // Daily Battery appearance
@@ -5450,8 +5501,8 @@
       depL.visible = false;
       depR.visible = ep.plateR && reactionProg > 0.08;
       if (depR.visible) { depMatR.color.set(ep.depCol || '#e07a44'); depR.scale.set(0.85 + reactionProg * 0.55, 1, 1 + reactionProg * 0.4); }
-      anBubMat.color.setHex(ep.anGasCol);
-      bubMat.color.setHex(ep.caGasCol);
+      anBubMat.color.setHex(ep.anGasCol === 0xe6f7ff ? 0x0ea5e9 : ep.anGasCol);
+      bubMat.color.setHex(ep.caGasCol === 0xe6f7ff ? 0x0ea5e9 : ep.caGasCol);
       if (elecPreset === 'na2so4_litmus' && reactionProg > 0.05) {
         litHaloL.visible = true; litHaloR.visible = true;
         litHaloLMat.color.setHex(ep.anHaloCol); litHaloLMat.opacity = 0.14 + reactionProg * 0.38;
@@ -5502,7 +5553,23 @@
       const depHexR = (cellType === 'simple' && simpleSol === 'agno3') ? '#f1f5f9' : METALS[rightMetal].depCol;
       if (depL.visible) { depMatL.color.set(depHexL); depL.scale.set(0.85 + reactionProg * 0.55, 1, 1 + reactionProg * 0.4); }
       if (depR.visible) { depMatR.color.set(depHexR); depR.scale.set(0.85 + reactionProg * 0.55, 1, 1 + reactionProg * 0.4); }
-      bubMat.color.setHex(0xe6f7ff);
+      bubMat.color.setHex(0x0ea5e9);
+    }
+    // Always-visible 3D material & polarity plaques on standard left/right electrodes (no paper notes needed!)
+    if (elecL.visible && elecR.visible) {
+      const stripRole = (s) => (s || '').split('·')[0].trim();
+      const matL = lang === 'zh' ? stripRole(m.leftNameZh) : stripRole(m.leftNameEn);
+      const matR = lang === 'zh' ? stripRole(m.rightNameZh) : stripRole(m.rightNameEn);
+      const roleL = m.isElec
+        ? (lang === 'zh' ? '+陽極 (氧化)' : '+Anode (Ox)')
+        : (m.identical ? '0.00 V' : (m.leftIsAnode ? (lang === 'zh' ? '−負極 (陽極)' : '−Anode (Ox)') : (lang === 'zh' ? '+正極 (陰極)' : '+Cathode (Red)')));
+      const roleR = m.isElec
+        ? (lang === 'zh' ? '−陰極 (還原)' : '−Cathode (Red)')
+        : (m.identical ? '0.00 V' : (m.leftIsAnode ? (lang === 'zh' ? '+正極 (陰極)' : '+Cathode (Red)') : (lang === 'zh' ? '−負極 (陽極)' : '−Anode (Ox)')));
+      const colL = m.isElec ? '#ff9e6d' : (m.identical ? '#94a3b8' : (m.leftIsAnode ? '#ff9e6d' : '#5eead4'));
+      const colR = m.isElec ? '#5eead4' : (m.identical ? '#94a3b8' : (m.leftIsAnode ? '#5eead4' : '#ff9e6d'));
+      setMiniBadge(elecPlaqueL, matL, roleL, colL);
+      setMiniBadge(elecPlaqueR, matR, roleR, colR);
     }
     // Re-tag anode/cathode dynamically for 3D click & quiz accuracy
     const tagMesh = (grp, id) => grp.traverse((c) => { if (c.isMesh) c.userData.partId = id; });
@@ -8182,9 +8249,10 @@
     }
 
     const epCur = m.isElec ? ELEC_PRESETS[elecPreset] : null;
-    const showCaBub = !hideChemFlow && activeFlow && ((cellType === 'simple' && simpleSol === 'nacl') || (m.isElec && epCur && !epCur.isDualElec && epCur.caGas));
+    const isRedoxH2 = cellType === 'redox' && REDOX_PRESETS[redoxPreset] && REDOX_PRESETS[redoxPreset].hasRightH2;
+    const showCaBub = !hideChemFlow && activeFlow && ((cellType === 'simple' && simpleSol === 'nacl') || isRedoxH2 || (m.isElec && epCur && !epCur.isDualElec && epCur.caGas));
     const showAnBub = !hideChemFlow && activeFlow && m.isElec && epCur && !epCur.isDualElec && epCur.anGas;
-    const caX = m.leftIsAnode ? elecR.position.x : elecL.position.x;
+    const caX = isRedoxH2 ? elecR.position.x : (m.leftIsAnode ? elecR.position.x : elecL.position.x);
     const anX = m.leftIsAnode ? elecL.position.x : elecR.position.x;
     for (const b of bubbles) {
       b.visible = showCaBub;
@@ -8219,12 +8287,12 @@
         deInnerCurve.getPointAt(ep.userData.u, ep.position);
       }
     }
-    const gasXs = elecPreset === 'cell_x_elec' ? [-2.25, 2.25, 2.25] : [-3.95, 2.25, 3.95];
+    const gasXs = elecPreset === 'cell_x_elec' ? [-2.25, 2.25] : [-3.95, 2.25, 3.95];
     for (const b of deBubbles) {
       b.visible = isDualE3D && activeFlow;
       if (b.visible) {
         b.userData.ph = (b.userData.ph + dt * 0.55) % 1;
-        const gx = gasXs[b.userData.slot];
+        const gx = gasXs[b.userData.idx % gasXs.length];
         b.position.set(gx + b.userData.ox, -1.8 + b.userData.ph * 2.25, b.userData.oz);
       }
     }
