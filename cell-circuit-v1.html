@@ -7135,25 +7135,33 @@
     if (!sel) return;
     const prev = selectedVoiceURI || sel.value;
     const opts = [`<option value="">${lang === 'zh' ? '🎙️ 自動選取語音' : '🎙️ Auto Best Voice'}</option>`];
-    const sorted = [...cachedVoices].sort((a, b) => {
+    const isCanto = (v) => /^(zh[-_]?HK|yue)/i.test(v.lang || '') || /Cantonese|HiuGaai|HiuMaan|WanLung|Sinji|Tracy|Danny/i.test(v.name || '');
+    const isMando = (v) => /^(zh[-_]?(CN|TW|SG|Hans|Hant)|cmn)/i.test(v.lang || '') && !isCanto(v);
+    const isEng = (v) => /^en([-_]|$)/i.test(v.lang || '');
+    // Strictly keep ONLY Cantonese, Mandarin, and English voices — remove all other browser languages!
+    const filtered = cachedVoices.filter((v) => isCanto(v) || isMando(v) || isEng(v));
+    const sorted = filtered.sort((a, b) => {
       const score = (v) => {
-        const isNat = /Natural|Neural|Google|Sonia|Libby|Aria|Jenny|Ryan|HiuGaai|HiuMaan/i.test(v.name) ? 0 : 1;
+        const isNat = /Natural|Neural|Google|Sonia|Libby|Aria|Jenny|Ryan|HiuGaai|HiuMaan|WanLung|Xiaoxiao|Yunxi|HsiaoChen/i.test(v.name) ? 0 : 1;
         if (lang === 'en') {
-          if (/^en/i.test(v.lang)) return isNat;
-          return 10;
+          if (isEng(v)) return isNat;
+          if (isCanto(v)) return 2 + isNat;
+          return 4 + isNat;
         }
-        if (/zh[-_]?HK|yue/i.test(v.lang)) return isNat;
-        if (/^zh/i.test(v.lang)) return 2 + isNat;
-        return 5 + isNat;
+        if (isCanto(v)) return isNat;
+        if (isMando(v)) return 2 + isNat;
+        return 4 + isNat;
       };
       return score(a) - score(b);
     });
     for (const v of sorted) {
-      const tag = v.name.replace(/^Microsoft\s+/i, '').slice(0, 26);
-      opts.push(`<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${tag} (${v.lang})</option>`);
+      const grp = isCanto(v) ? (lang === 'zh' ? '粵' : 'Yue') : (isMando(v) ? (lang === 'zh' ? '普' : 'ZH') : 'EN');
+      const tag = v.name.replace(/^Microsoft\s+/i, '').replace(/\s+Online\s+\(Natural\)/i, ' ★').slice(0, 24);
+      opts.push(`<option value="${v.voiceURI.replace(/"/g, '&quot;')}">[${grp}] ${tag} (${v.lang})</option>`);
     }
     sel.innerHTML = opts.join('');
     if (prev && sorted.some((v) => v.voiceURI === prev)) sel.value = prev;
+    else selectedVoiceURI = '';
   }
   function refreshVoices() {
     if (typeof window.speechSynthesis === 'undefined') return;
